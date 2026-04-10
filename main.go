@@ -3,6 +3,7 @@ package main
 import (
 	"CakeShopBackend/config"
 	"CakeShopBackend/handlers"
+	"CakeShopBackend/middleware"
 	"CakeShopBackend/models"
 
 	"github.com/gin-gonic/gin"
@@ -15,18 +16,25 @@ func main() {
 
 	r := gin.Default()
 
-	r.GET("/cakes", handlers.GetCakes)
-	r.POST("/cakes", handlers.CreateCake)
-	r.GET("/cakes/:id", handlers.GetCake)
-	r.PUT("/cakes/:id", handlers.UpdateCake)
-	r.DELETE("/cakes/:id", handlers.DeleteCake)
+	r.POST("/login", handlers.Login)
 
-	r.GET("/customers", handlers.GetCustomers)
-	r.POST("/customers", handlers.CreateCustomer)
-	
-	r.GET("/orders", handlers.GetOrders)
-	r.POST("/orders", handlers.CreateOrder)
-	r.DELETE("/orders/:id", handlers.DeleteOrder)
+	r.GET("/cakes", middleware.AuthMiddleware(), handlers.GetCakes)
+	r.POST("/cakes", middleware.AuthMiddleware(), handlers.CreateCake)
+	r.GET("/cakes/:id", middleware.AuthMiddleware(), handlers.GetCake)
+	r.PUT("/cakes/:id", middleware.AuthMiddleware(), handlers.UpdateCake)
+	r.DELETE("/cakes/:id", middleware.AuthMiddleware(), handlers.DeleteCake)
+
+	r.GET("/customers", middleware.AuthMiddleware(), handlers.GetCustomers)
+	r.POST("/customers", middleware.AuthMiddleware(), handlers.CreateCustomer)
+
+	r.GET("/orders", middleware.AuthMiddleware(), handlers.GetOrders)
+	r.POST("/orders", middleware.AuthMiddleware(), handlers.CreateOrder)
+	r.DELETE("/orders/:id", middleware.AuthMiddleware(), handlers.DeleteOrder)
+
+	r.GET("/dashboard", middleware.AuthMiddleware(), func(c *gin.Context) {
+		user, _ := c.Get("username")
+		c.JSON(200, gin.H{"message": "Welcome " + user.(string)})
+	})
 
 	r.Run(":8080")
 }
