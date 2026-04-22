@@ -4,16 +4,12 @@ import (
 	"CakeShopBackend/config"
 	"CakeShopBackend/handlers"
 	"CakeShopBackend/middleware"
-	"CakeShopBackend/models"
 
 	"github.com/gin-gonic/gin"
 )
 
 func main() {
 	config.ConnectDB()
-
-	config.DB.AutoMigrate(&models.Cake{}, &models.Customer{}, &models.Order{})
-
 	r := gin.Default()
 
 	r.POST("/login", handlers.Login)
