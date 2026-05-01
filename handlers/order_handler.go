@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"CakeShopBackend/services"
 	"net/http"
 	"strconv"
 
@@ -31,8 +32,21 @@ func CreateOrder(c *gin.Context) {
 		return
 	}
 
-	config.DB.Create(&order)
-	c.JSON(http.StatusOK, order)
+	if err := config.DB.Create(&order).Error; err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to create order"})
+		return
+	}
+	
+	result, err := services.SendOrderToDelivery(order.ID)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Delivery service failed"})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"order":    order,
+		"delivery": result,
+	})
 }
 
 func DeleteOrder(c *gin.Context) {
