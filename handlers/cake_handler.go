@@ -74,6 +74,16 @@ func UpdateCake(c *gin.Context) {
 	c.JSON(http.StatusOK, cake)
 }
 
+func SearchCake(c *gin.Context) {
+	name := c.Query("name")
+
+	var cakes []models.Cake
+
+	config.DB.Where("name ILIKE ?", "%"+name+"%").Find(&cakes)
+
+	c.JSON(200, cakes)
+}
+
 func DeleteCake(c *gin.Context) {
 	id, _ := strconv.Atoi(c.Param("id"))
 

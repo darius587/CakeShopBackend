@@ -32,11 +32,15 @@ func CreateOrder(c *gin.Context) {
 		return
 	}
 
+	order.Status = "pending"
+
 	if err := config.DB.Create(&order).Error; err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to create order"})
 		return
 	}
 	
+	config.DB.Preload("Customer").Preload("Cake").First(&order, order.ID)
+
 	result, err := services.SendOrderToDelivery(order.ID)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Delivery service failed"})
@@ -49,9 +53,60 @@ func CreateOrder(c *gin.Context) {
 	})
 }
 
+func GetOrderByID(c *gin.Context) {
+	id, _ := strconv.Atoi(c.Param("id"))
+
+	var order models.Order
+
+	if err := config.DB.Preload("Customer").Preload("Cake").First(&order, id).Error; err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": "Order not found"})
+		return
+	}
+
+	c.JSON(http.StatusOK, order)
+}
+
+func UpdateOrderStatus(c *gin.Context) {
+	id, _ := strconv.Atoi(c.Param("id"))
+
+	var order models.Order
+
+	if err := config.DB.First(&order, id).Error; err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": "Order not found"})
+		return
+	}
+
+	var input struct {
+		Status string `json:"status"`
+	}
+
+	if err := c.ShouldBindJSON(&input); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid input"})
+		return
+	}
+
+	order.Status = input.Status
+	config.DB.Save(&order)
+
+	c.JSON(http.StatusOK, order)
+}
+
+func GetOrdersByCustomer(c *gin.Context) {
+	id, _ := strconv.Atoi(c.Param("id"))
+
+	var orders []models.Order
+
+	config.DB.Preload("Customer").Preload("Cake").
+		Where("customer_id = ?", id).
+		Find(&orders)
+
+	c.JSON(200, orders)
+}
+
 func DeleteOrder(c *gin.Context) {
 	id, _ := strconv.Atoi(c.Param("id"))
 
 	config.DB.Delete(&models.Order{}, id)
+
 	c.JSON(http.StatusOK, gin.H{"message": "Deleted"})
 }
